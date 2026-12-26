@@ -98,7 +98,10 @@ class ThemeShots {
     }
 
     /** The app's own pop-ups would lie over every picture. */
-    private fun calm() = repeat(3) { click("Close"); click("Don't show again", "Don\u2019t show again"); rest(700) }
+    private fun calm() = repeat(4) {
+        if (!click("Close") && !click("OK, thanks")) click("Don't show again", "Don\u2019t show again")
+        rest(900)
+    }
 
     private fun theme(id: String) {
         val skins = app.skins()
@@ -116,6 +119,7 @@ class ThemeShots {
         if (manifest.optJSONArray("settings")?.toString()?.contains("pagesset") == true) runBlocking { skins.setSetting(id, "pagesset", "all") }
         tab(MainTab.PLAYLISTS); shot("$id-5library")
         scroll(); shot("$id-5library2")
+        calm()
         tab(MainTab.STATS); shot("$id-6stats")
         open(Screen.Search.createRoute()); shot("$id-7search"); back(); back()
         open(Screen.Settings.route); shot("$id-8settings"); back()
@@ -135,6 +139,7 @@ class ThemeShots {
             if (players != null) runBlocking { skins.setPlayer(id, pid, at) }
             rest(1200)
             player("$id-p$n-$pid", whole = n == 0)
+            if (n == 0) calm()
             if (n > 0) { tab(MainTab.FEED); shot("$id-q$n-home-$at") }
         }
     }
