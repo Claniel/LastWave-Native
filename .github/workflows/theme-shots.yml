@@ -31,9 +31,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        themes: ['pixel-night', 'saturday-toon', 'sample-postcard', 'sample-ticket', 'sample-lissajous']
+        themes: ['sample-postcard', 'sample-lissajous']
     runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 25
+    timeout-minutes: 12
     env:
       THEMES: ${{ matrix.themes }}
     steps:

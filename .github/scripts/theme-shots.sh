@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 mkdir -p shots
-trap 'adb logcat -d -v threadtime > shots/logcat.txt || true' EXIT
+trap 'dmesg 2>/dev/null | tail -30 > shots/dmesg.txt; pgrep -af qemu > shots/emulator.txt; free -m >> shots/emulator.txt' EXIT
 adb root || true
 adb wait-for-device
 adb shell settings put system screen_off_timeout 1800000
@@ -18,5 +18,9 @@ OWNER=$(adb shell stat -c %U /data/data/com.lastwave.app/files | tr -d '\r')
 adb shell chown -R "$OWNER:$OWNER" /data/data/com.lastwave.app/files/themes
 adb shell restorecon -R /data/data/com.lastwave.app/files/themes
 adb logcat -c
-adb shell am instrument -w -r -e themes "$THEMES" -e class com.lastwave.app.shots.ThemeShots "$RUN" | tee shots/run.txt | tail -15
-adb pull /sdcard/Android/data/com.lastwave.app/files/shots shots/
+adb logcat -v threadtime > shots/logcat.txt &
+D=/sdcard/Android/data/com.lastwave.app/files/shots
+( while sleep 6; do timeout 20 adb pull $D shots/ >/dev/null 2>&1; done ) &
+timeout 300 adb shell am instrument -w -r -e themes "$THEMES" -e class com.lastwave.app.shots.ThemeShots "$RUN" | tee shots/run.txt | tail -15
+timeout 60 adb pull /sdcard/Android/data/com.lastwave.app/files/shots shots/
+kill $(jobs -p)
