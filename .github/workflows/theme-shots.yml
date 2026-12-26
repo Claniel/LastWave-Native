@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        themes: ['misprint', 'papercut', 'pop-cast,newspaper', 'pixel-night,saturday-toon', 'sample-blueprint,sample-mosaic', 'sample-postcard,sample-ticket,sample-lissajous']
+        themes: ['pixel-night', 'saturday-toon', 'sample-postcard', 'sample-ticket', 'sample-lissajous']
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 25
     env:
