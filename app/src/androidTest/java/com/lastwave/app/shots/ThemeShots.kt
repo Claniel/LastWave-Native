@@ -65,10 +65,10 @@ class ThemeShots {
         if (whole) {
             if (click("Lyrics", "Show lyrics", "Open lyrics")) { shot("$name-lyrics", 1500); back() }
             WaveWidgetNavigation.requestOpen()
-            rest(900)
+            rest(1800)
             if (click("Queue", "Up next", "Open queue", "Show queue")) { shot("$name-queue", 1300); back() }
             WaveWidgetNavigation.requestOpen()
-            rest(900)
+            rest(1500)
         }
         back()
     }
@@ -81,6 +81,7 @@ class ThemeShots {
         rest(6000)
         for (i in 0 until 5) { if (click("Continue as Guest")) break; rest(1500) }
         rest(3000)
+        calm()
         shot("0-start")
         val songs = listOf("Midnight Drive" to "Neon Harbour", "Paper Lanterns" to "Mira Vale", "Northern Lines" to "The Long Exit", "Static Bloom" to "Ohm & Ivy")
         val covers = context.filesDir.listFiles { f -> f.name.startsWith("car-cover") }.orEmpty().sorted()
@@ -96,12 +97,16 @@ class ThemeShots {
         for (id in names!!.split(',')) runCatching { theme(id) }.onFailure { File(out, "$id-error.txt").writeText(it.stackTraceToString()) }
     }
 
+    /** The app's own pop-ups would lie over every picture. */
+    private fun calm() = repeat(3) { click("Close"); click("Don't show again", "Don\u2019t show again"); rest(700) }
+
     private fun theme(id: String) {
         val skins = app.skins()
         runBlocking { skins.import(Uri.fromFile(File(context.filesDir, "themes/$id.lwp"))) }
         val manifest = JSONObject(File(context.filesDir, "skins/$id/skin.json").readText())
         inst.runOnMainSync { skins.wear(id) }
         rest(2500)
+        calm()
         tab(MainTab.FEED)
         shot("$id-1home")
         scroll(); shot("$id-2home")
