@@ -1,0 +1,32 @@
+name: Sound module check
+on:
+  push:
+    branches: ['ci/sound-check']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: blacksmith-16vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: chmod +x gradlew
+      - name: Read both versions
+        run: |
+          for b in main improve-themes; do
+            git clone -q --depth 1 -b $b https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/$b/p"
+            mv "$RUNNER_TEMP/$b/p/sounds" "$RUNNER_TEMP/$b/sounds"
+            SOUND_MODULES="$RUNNER_TEMP/$b/sounds" SOUND_MODULES_REVISION=$b ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.data.sound.SoundMarketTest' \
+              -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx4g" --parallel --build-cache -q
+          done
+      - name: Play them
+        run: |
+          g++ -std=c++20 -O2 -Iapp/src/main/cpp app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp \
+            app/src/main/cpp/ParametricEq.cpp app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/try-sounds"
+          for b in main improve-themes; do
+            echo "== $b"; cat "$RUNNER_TEMP"/$b/programs/*.problem 2>/dev/null || true
+            (cd "$RUNNER_TEMP/$b/programs" && "$RUNNER_TEMP/try-sounds" *.program) || true
+          done

@@ -1,3 +1,4 @@
+#include <array>
 // Run by CI: g++ with SoundGraph.cpp, DspProcessor.cpp and ParametricEq.cpp, no Android needed.
 #include <algorithm>
 #include <cmath>
@@ -553,6 +554,27 @@ bool tryOut(const std::string& path, int blend = 0) {
     float peak = 0.0F;
     for (const float sample : out.left) peak = std::max(peak, std::abs(sample));
     for (const float sample : out.right) peak = std::max(peak, std::abs(sample));
+    // Two one-pole passes split the song at 150 Hz and 3 kHz: enough to see a tilt.
+    const auto bands = [](const Sound& s) {
+        std::array<double, 4> power{};
+        std::array<std::array<double, 4>, 2> z{};
+        const double lo = 1.0 - std::exp(-6.2831853 * 150.0 / kRate), hi = 1.0 - std::exp(-6.2831853 * 3000.0 / kRate);
+        for (std::size_t i = kSecond * 2; i < s.left.size(); ++i) {
+            const std::array<double, 2> in{s.left[i], s.right[i]};
+            for (int c = 0; c < 2; ++c) {
+                z[c][0] += lo * (in[c] - z[c][0]); z[c][1] += lo * (z[c][0] - z[c][1]);
+                z[c][2] += hi * (in[c] - z[c][2]); z[c][3] += hi * (z[c][2] - z[c][3]);
+                power[0] += z[c][1] * z[c][1];
+                power[1] += (z[c][3] - z[c][1]) * (z[c][3] - z[c][1]);
+                power[2] += (in[c] - z[c][3]) * (in[c] - z[c][3]);
+            }
+            power[3] += (in[0] - in[1]) * (in[0] - in[1]);
+        }
+        return power;
+    };
+    const auto was = bands(song), now = bands(out);
+    std::printf("      low %+5.1f  mid %+5.1f  high %+5.1f  sides %+5.1f\n", 10 * std::log10(now[0] / was[0]), 10 * std::log10(now[1] / was[1]),
+        10 * std::log10(now[2] / was[2]), 10 * std::log10(now[3] / was[3]));
     const bool fine = level > -14.0 && level < 5.0 && peak < 4.0F;
     std::printf("%s  %-34s %+5.1f dB  peak %.2f  cpu %4.1f%%  cost %d  blocks %zu  movers %zu\n", fine ? "ok  " : "ODD ", name.c_str(), level,
         static_cast<double>(peak), load * 100.0, program.cost(), program.nodes.size(), program.movers.size());
